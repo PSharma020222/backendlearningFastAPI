@@ -1,6 +1,6 @@
 from fastapi import FastAPI,Response,status,HTTPException, Depends
 from fastapi.params import Body
-from typing import Optional
+from typing import Optional,List
 from random import randrange 
 import psycopg
 from psycopg.rows import dict_row # in version 3 realdictcursor replaced by dict_row in rows,so used this,
@@ -45,21 +45,15 @@ def find_index_post(id: int):
 async def root():
     return {"hey there i am learning FastAPI"}
 
-@app.get("/sqlalchemy")
-def test_posts(db: Session = Depends(get_db)):
-
-    posts = db.query(models.Post).all()
-    return {"Data": posts}
-
-@app.get("/posts")                     #when i do path as same as above root function then fastAPI will 
+@app.get("/posts",response_model=List[schemas.Post])                     #when i do path as same as above root function then fastAPI will 
 def get_posts(db: Session = Depends(get_db)):
     #cursor.execute("""SELECT * FROM posts""")
     #posts = cursor.fetchall()                       #take that one which comes first and gave response of it in json format to browser 
     posts = db.query(models.Post).all()
-    return {"data": posts}  #so path and priority of who is first in code matters
+    return  posts #so path and priority of who is first in code matters
 
-@app.post("/posts",status_code=status.HTTP_201_CREATED)
-def create_posts(post:schemas.Post,db: Session = Depends(get_db)):             #(payload: dict = Body(...)) directly access it but not good for validation so changed
+@app.post("/posts",status_code=status.HTTP_201_CREATED,response_model=schemas.Post)
+def create_posts(post:schemas.PostCreate,db: Session = Depends(get_db)):             #(payload: dict = Body(...)) directly access it but not good for validation so changed
     #cursor.execute("""INSERT INTO posts (title,content,published) VALUES (%s,%s,%s) RETURNING *""",(post.Title,post.Content,post.Published))
     #new_post = cursor.fetchone()
     #conn.commit()
@@ -68,10 +62,10 @@ def create_posts(post:schemas.Post,db: Session = Depends(get_db)):             #
     db.add(new_post)
     db.commit()
     db.refresh(new_post)
-    return {"data": new_post}
+    return  new_post
     
 
-@app.get("/posts/{id}")                 #embedd in url to search specific and {id} it is path parameter we gave here
+@app.get("/posts/{id}",response_model=schemas.Post)                 #embedd in url to search specific and {id} it is path parameter we gave here
 def get_post(id: int,db: Session = Depends(get_db)):
     #cursor.execute("""SELECT * FROM posts WHERE id = %s """,(str(id),)) # to make str(id) a single tuple we used , after it
     #get1_post = cursor.fetchone()
@@ -83,7 +77,7 @@ def get_post(id: int,db: Session = Depends(get_db)):
         #response.status_code = status.HTTP_404_NOT_FOUND     #when we dont define the code then he will go for 200 code or we can use status from fastapi
         #return {'message': f"posts with id:{id} was not found"}  #but its sloppy instead of this we can raise exception of erro 404
       
-    return {"post_details": post}
+    return  post
 
 
 @app.delete("/posts/{id}",status_code=status.HTTP_204_NO_CONTENT)
@@ -104,8 +98,8 @@ def delete_post(id: int,db: Session = Depends(get_db)):
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-@app.put("/posts/{id}")
-def update_post(id: int,updated_post: schemas.Post,db: Session = Depends(get_db)):
+@app.put("/posts/{id}",response_model=schemas.Post)
+def update_post(id: int,updated_post: schemas.PostCreate,db: Session = Depends(get_db)):
     #cursor.execute("""UPDATE posts SET Title= %s, Content = %s,Published = %s WHERE id = %s RETURNING *""",(post.Title,post.Content,post.Published,(str(id))))
     #updated_post = cursor.fetchone()
     #conn.commit()
@@ -118,4 +112,4 @@ def update_post(id: int,updated_post: schemas.Post,db: Session = Depends(get_db)
 
     post_query.update(updated_post.model_dump(),synchronize_session=False)
     db.commit()
-    return {"data": post_query.first()}
+    return post_query.first()

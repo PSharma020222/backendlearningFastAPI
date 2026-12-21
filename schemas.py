@@ -1,7 +1,15 @@
-from pydantic import BaseModel
+from pydantic import BaseModel,ConfigDict
+from datetime import datetime
 
-class Post(BaseModel):    #schema derivered from pydantic ,we imported from there
+class PostBase(BaseModel):    #schema derivered from pydantic ,we imported from there
     title: str
-
     content: str
     published: bool = True
+
+class PostCreate(PostBase):
+    pass  
+
+class Post(PostBase):
+    id: int
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
